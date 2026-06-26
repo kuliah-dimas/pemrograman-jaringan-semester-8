@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Mahasiswa</title>
+</head>
+<body>
+    <p>Logged in as: <strong>{{ session['username'] }}</strong> | <a href="/logout">Logout</a></p>
+    <h1>Data Mahasiswa</h1>
+    <p><a href="/">Kembali ke Home</a></p>
+
+    <form method="POST">
+        <label for="nama">Nama:</label>
+        <input type="text" id="nama" name="nama" required>
+        <button type="submit">Tambah</button>
+    </form>
+
+    <hr>
+
+    <h2>Daftar</h2>
+    <ul>
+        {% for nama in mahasiswa %}
+            <li>
+                {{ nama }} 
+                <a href="{{ url_for('delete_mahasiswa', index=loop.index0) }}">[Delete]</a>
+            </li>
+        {% else %}
+            <li>Tidak ada data mahasiswa.</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+</head>
+
+<body>
+    <h1>URL Shortener</h1>
+
+    <form method="POST">
+        <label for="url">Original URL:</label><br>
+        <input type="text" id="url" name="url" placeholder="https://example.com" required style="width: 300px;">
+        <button type="submit">Shorten URL</button>
+    </form>
+
+    <hr>
+
+    <h2>Daftar URL</h2>
+    <table border="1" cellpadding="10" style="border-collapse: collapse; width: 100%;">
+        <thead>
+            <tr>
+                <th>Original URL</th>
+                <th>Short Link</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for code, original in url_mapping.items() %}
+            <tr>
+                <td>{{ original }}</td>
+                <td><a href="/s/{{ code }}" target="_blank">http://127.0.0.1:5000/s/{{ code }}</a></td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="2" style="text-align: center;">Belum ada URL yang diperpendek.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+
+</html>

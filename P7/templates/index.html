@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f1f5f9;
+        }
+
+        .container {
+            width: 420px;
+            background: white;
+            padding: 28px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .1);
+        }
+
+        h1 {
+            margin-top: 0;
+            text-align: center;
+            color: #0f172a;
+        }
+
+        .description {
+            text-align: center;
+            color: #64748b;
+            margin-bottom: 24px;
+        }
+
+        .setup {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .join-box,
+        .room-box {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        button {
+            border: none;
+            padding: 11px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            background: #2563eb;
+            color: white;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            background: #cbd5e1;
+        }
+
+        .secondary {
+            background: #0f172a;
+        }
+
+        .secondary:hover {
+            background: #1e293b;
+        }
+
+        .status {
+            margin-top: 14px;
+            padding: 10px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .game {
+            margin-top: 22px;
+        }
+
+        .info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .cell {
+            height: 100px;
+            font-size: 42px;
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .cell:hover:not(:disabled) {
+            background: #bfdbfe;
+        }
+
+        .game-status {
+            margin: 16px 0;
+            text-align: center;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .restart {
+            width: 100%;
+            background: #16a34a;
+        }
+
+        .restart:hover {
+            background: #15803d;
+        }
+
+        small {
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Tic Tac Toe Online</h1>
+        <p class="description">Main berdua secara peer-to-peer</p>
+
+        <div class="setup">
+            <button id="createRoomButton">Buat Room Baru</button>
+
+            <div class="join-box">
+                <input type="text" id="joinRoomId" placeholder="Masukkan ID Room teman">
+                <button id="joinRoomButton" class="secondary">Gabung</button>
+            </div>
+
+            <div id="roomSection" class="hidden">
+                <small>Bagikan ID Room berikut kepada teman:</small>
+
+                <div class="room-box">
+                    <input type="text" id="roomId" readonly>
+                    <button id="copyButton">Salin</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="connectionStatus" class="status">
+            Belum terhubung dengan pemain lain.
+        </div>
+
+        <div id="gameSection" class="game hidden">
+            <div class="info">
+                <span>Kamu: <span id="mySymbol">-</span></span>
+                <span id="turnInfo">Giliran: X</span>
+            </div>
+
+            <div class="board">
+                <button class="cell" data-index="0"></button>
+                <button class="cell" data-index="1"></button>
+                <button class="cell" data-index="2"></button>
+                <button class="cell" data-index="3"></button>
+                <button class="cell" data-index="4"></button>
+                <button class="cell" data-index="5"></button>
+                <button class="cell" data-index="6"></button>
+                <button class="cell" data-index="7"></button>
+                <button class="cell" data-index="8"></button>
+            </div>
+
+            <p id="gameStatus" class="game-status">
+                Menunggu permainan dimulai...
+            </p>
+
+            <button id="restartButton" class="restart">Mulai Ulang</button>
+        </div>
+    </div>
+
+    <script>
+        const createRoomButton = document.getElementById('createRoomButton');
+        const joinRoomButton = document.getElementById("joinRoomButton");
+        const copyButton = document.getElementById("copyButton");
+        const restartButton = document.getElementById("restartButton");
+        const connectionStatus = document.getElementById("connectionStatus");
+
+        const joinRoomIdInput = document.getElementById("joinRoomId");
+        const roomIdInput = document.getElementById("roomId");
+
+        const roomSection = document.getElementById("roomSection");
+        const gameSection = document.getElementById("gameSection");
+
+        const gameStatus = document.getElementById("gameStatus");
+        const turnInfo = document.getElementById("turnInfo");
+        const mySymbolText = document.getElementById("mySymbol");
+
+        const cells = document.querySelectorAll(".cell");
+
+        const winningPositions = [
+            [0, 1, 2],
+            [3, 4, 5],
+            [6, 7, 8],
+            [0, 3, 6],
+            [1, 4, 7],
+            [2, 5, 8],
+            [0, 4, 8],
+            [2, 4, 6]
+        ];
+
+        let peer = null;
+        let connection = null;
+
+        let isHost = false;
+        let mySymbol = "";
+        let currentTurn = "X";
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let gameActive = false;
+
+        function createPeer(callback) {
+            if (peer && peer.open) {
+                callback(peer.id);
+                return;
+            }
+            peer = new Peer();
+
+            peer.on("open", function (id) {
+                callback(id);
+            });
+
+            peer.on("connection", function (incomingConnection) {
+                if (!isHost || connection) {
+                    incomingConnection.close();
+                    return;
+                }
+                connection = incomingConnection;
+                setupConnection(connection);
+            });
+
+            peer.on("error", function (err) {
+                console.error("Peer error:", err);
+                connectionStatus.textContent = "Koneksi gagal: " + err.type;
+            });
+        }
+
+        createRoomButton.addEventListener("click", () => {
+            isHost = true;
+            mySymbol = "X";
+
+            createPeer(function (id) {
+                roomIdInput.value = id;
+                roomSection.classList.remove("hidden");
+                connectionStatus.textContent = "Room berhasil dibuat. Menunggu lawan...";
+            });
+        });
+
+        joinRoomButton.addEventListener("click", () => {
+            const hostRoomId = joinRoomIdInput.value.trim();
+            if (!hostRoomId) {
+                alert("Masukkan host room id");
+                return;
+            }
+
+            isHost = false;
+            mySymbol = "O";
+
+            createPeer(function () {
+                connectionStatus.textContent = "Menghubungkan ke room...";
+                connection = peer.connect(hostRoomId);
+                setupConnection(connection);
+            });
+        });
+
+        function setupConnection(conn) {
+            conn.on("open", function () {
+                gameSection.classList.remove("hidden");
+                mySymbolText.textContent = mySymbol;
+                connectionStatus.textContent = "Terhubung dengan lawan!";
+
+                if (isHost) {
+                    resetBoard();
+                    sendMessage({ type: "start" });
+                } else {
+                    gameActive = true;
+                    currentTurn = "X";
+                    updateTurnInformation();
+                    renderBoard();
+                }
+            });
+
+            conn.on("data", function (data) {
+                handleIncomingData(data);
+            });
+
+            conn.on("error", function (err) {
+                console.error("Connection error:", err);
+                connectionStatus.textContent = "Koneksi terputus";
+            });
+
+            conn.on("close", function () {
+                gameActive = false;
+                connectionStatus.textContent = "Pemain lain keluar";
+                gameStatus.textContent = "Koneksi terputus";
+                renderBoard();
+            });
+        }
+
+        // Send data
+        function sendMessage(data) {
+            if (connection && connection.open) {
+                connection.send(data);
+            }
+        }
+
+        // Handle P2P incoming data
+        function handleIncomingData(data) {
+            try {
+                if (data.type === "start" || data.type === "reset") {
+                    resetBoard();
+                }
+
+                if (data.type === "move") {
+                    const index = Number(data.index);
+                    const opponentSymbol = mySymbol === "X" ? "O" : "X";
+
+                    board[index] = opponentSymbol;
+                    processAfterMove();
+                }
+            } catch (error) {
+                console.error("Error handling data:", error);
+            }
+        }
+
+        // Register click event on each cell
+        cells.forEach(function (cell) {
+            cell.addEventListener("click", function () {
+                const index = Number(cell.dataset.index);
+
+                if (!gameActive) {
+                    return;
+                }
+
+                if (currentTurn !== mySymbol) {
+                    return;
+                }
+
+                if (board[index] !== "") {
+                    return;
+                }
+
+                board[index] = mySymbol;
+                renderBoard();
+
+                sendMessage({
+                    type: "move",
+                    index: index
+                });
+
+                processAfterMove();
+            });
+        });
+
+        function processAfterMove() {
+            renderBoard();
+            const winner = checkWinner();
+
+            if (winner !== null) {
+                gameActive = false;
+                if (winner === mySymbol) {
+                    gameStatus.textContent = "Kamu menang! 🎉";
+                } else {
+                    gameStatus.textContent = "Lawan menang!";
+                }
+                turnInfo.textContent = "Permainan selesai";
+                renderBoard();
+                return;
+            }
+
+            if (board.every(function (value) {
+                return value !== "";
+            })) {
+                gameActive = false;
+                gameStatus.textContent = "Permainan seri!";
+                turnInfo.textContent = "Permainan selesai";
+                renderBoard();
+                return;
+            }
+
+            // Alternate turn
+            currentTurn = currentTurn === "X" ? "O" : "X";
+            updateTurnInformation();
+            renderBoard();
+        }
+
+        function checkWinner() {
+            for (const position of winningPositions) {
+                const first = position[0];
+                const second = position[1];
+                const third = position[2];
+
+                if (
+                    board[first] !== "" &&
+                    board[first] === board[second] &&
+                    board[first] === board[third]
+                ) {
+                    return board[first];
+                }
+            }
+            return null;
+        }
+
+        function renderBoard() {
+            cells.forEach(function (cell, index) {
+                cell.textContent = board[index];
+
+                // Disable cell if: game is inactive, or cell is occupied, or it is not my turn
+                cell.disabled =
+                    !gameActive ||
+                    board[index] !== "" ||
+                    currentTurn !== mySymbol;
+            });
+        }
+
+        // Update turn information
+        function updateTurnInformation() {
+            turnInfo.textContent = `Giliran: ${currentTurn}`;
+            gameStatus.textContent = currentTurn === mySymbol
+                ? "Giliranmu"
+                : "Menunggu giliran lawan...";
+        }
+
+        function resetBoard() {
+            board = ["", "", "", "", "", "", "", "", ""];
+            gameActive = true;
+            currentTurn = "X";
+            updateTurnInformation();
+            renderBoard();
+        }
+
+        restartButton.addEventListener("click", function () {
+            resetBoard();
+            sendMessage({ type: "reset" });
+        });
+
+        copyButton.addEventListener("click", async function () {
+            try {
+                await navigator.clipboard.writeText(roomIdInput.value);
+                copyButton.textContent = "Tersalin";
+
+                setTimeout(function () {
+                    copyButton.textContent = "Salin";
+                }, 1500);
+            } catch (error) {
+                roomIdInput.select();
+                document.execCommand("copy");
+                copyButton.textContent = "Tersalin";
+                setTimeout(function () {
+                    copyButton.textContent = "Salin";
+                }, 1500);
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Engine - Website Results</title>
+</head>
+<body>
+    <p>Logged in as: <strong>{{ session['username'] }}</strong> | <a href="/logout">Logout</a></p>
+    <h1>Search Engine</h1>
+    <p><a href="/">Kembali ke Home</a></p>
+
+    <form action="/search" method="GET">
+        <input type="text" name="q" placeholder="Search the web..." value="{{ query }}" style="width: 300px; padding: 5px;">
+        <button type="submit" style="padding: 5px 10px;">Cari</button>
+    </form>
+
+    <hr>
+
+    {% if query %}
+        <p>Menampilkan hasil untuk: <strong>{{ query }}</strong></p>
+        
+        {% if results %}
+            {% for site in results %}
+                <div style="margin-bottom: 25px;">
+                    <cite style="color: grey; font-style: normal; font-size: 0.9em;">{{ site.url }}</cite><br>
+                    <a href="{{ site.url }}" style="text-decoration: none; font-size: 1.25em; color: blue;">{{ site.title }}</a><br>
+                    <span style="color: #4d5156;">{{ site.desc }}</span>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>Maaf, pencarian untuk "{{ query }}" tidak ditemukan.</p>
+        {% endif %}
+    {% endif %}
+</body>
+</html>

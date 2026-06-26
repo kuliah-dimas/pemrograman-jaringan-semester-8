@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat History</title>
+</head>
+
+<body>
+    <p>Logged in as: <strong>{{ session['username'] }}</strong> | <a href="/logout">Logout</a></p>
+    <h1>Chat App</h1>
+    <p><a href="/">Kembali ke Home</a></p>
+
+    <form method="POST">
+        <div>
+            <label for="nama">Nama:</label><br>
+            <input type="text" id="nama" name="nama" required>
+        </div>
+        <br>
+        <div>
+            <label for="pesan">Pesan:</label><br>
+            <textarea id="pesan" name="pesan" required></textarea>
+        </div>
+        <br>
+        <button type="submit">Kirim Pesan</button>
+    </form>
+
+    <hr>
+
+    <h2>History Chat</h2>
+    <ul>
+        {% for chat in history %}
+        <li><strong>{{ chat.nama }}</strong> : {{ chat.pesan }}</li>
+        {% else %}
+        <li>Belum ada pesan.</li>
+        {% endfor %}
+    </ul>
+</body>
+
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP Logger</title>
+</head>
+<body>
+    <p>Logged in as: <strong>{{ session['username'] }}</strong> | <a href="/logout">Logout</a></p>
+    <h1>HTTP Logger</h1>
+    <p><a href="/">Kembali ke Home</a></p>
+
+    <h3>Test Logger</h3>
+    <form method="POST">
+        <label for="data">Send POST Data:</label>
+        <input type="text" name="test_data" id="data" placeholder="Type something to log...">
+        <button type="submit">Kirim POST</button>
+    </form>
+
+    <hr>
+
+    <h2>Lihat Log Traffic</h2>
+    <div>
+        {% for log in logs %}
+            <div style="margin-bottom: 20px; font-family: monospace;">
+                <div>-[{{ log.timestamp }}] {{ log.method }} {{ log.path }} / - {{ log.remote_addr }}</div>
+                <div style="margin-left: 20px; color: #555;">
+                    {% for key, value in log.headers.items() %}
+                        {{ key }}: {{ value }}<br>
+                    {% endfor %}
+                </div>
+                {% if log.data %}
+                    <div style="margin-left: 20px; color: blue;">Payload: {{ log.data }}</div>
+                {% endif %}
+            </div>
+        {% else %}
+            <p>Belum ada traffic yang tercatat.</p>
+        {% endfor %}
+    </div>
+</body>
+</html>
